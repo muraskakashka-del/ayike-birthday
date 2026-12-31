@@ -53,6 +53,12 @@ body.dark{background:#000!important}
 .wait .opt,.wait .btn{opacity:.45}
 .l{opacity:0;animation:w .8s forwards}@keyframes w{to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.l{opacity:1}.para{visibility:visible}*{animation:none!important;transition:none!important}}
+.wait button,.wait canvas,.out button,.out canvas,#s:has(.para:not(:has(.l))) .btn{pointer-events:none}
+#s:has(.para:not(:has(.l))) .btn{opacity:.45}
+body.cloth:before{content:"";position:fixed;inset:0;background:var(--cloth) center/100% 100%}
+.fly{position:fixed;bottom:-40px;color:#fff;pointer-events:none;text-shadow:0 0 10px #fff9;animation:fly linear infinite}
+@keyframes fly{to{transform:translateY(-115vh) rotate(200deg)}}
+#s{position:relative;z-index:1}
 </style>
 </head>
 <body>
@@ -68,24 +74,36 @@ const $=q=>s.querySelector(q);
 
 function go(scene){
   s.classList.add('out');
-  setTimeout(()=>{document.body.classList.toggle('space',scene===sky);document.body.classList.toggle('dark',scene===finale);scene();s.querySelectorAll('h1,p').forEach(write);s.classList.remove('out');scrollTo(0,0)},1300);
+  setTimeout(()=>{document.body.classList.toggle('space',scene===sky);document.body.classList.toggle('dark',scene===finale);document.body.classList.toggle('cloth',[stats,cake,letter,choco].includes(scene));document.querySelectorAll('.fly').forEach(x=>x.remove());scene();s.querySelectorAll('h1,p').forEach(write);s.classList.remove('out');scrollTo(0,0)},1300);
 }
 const next=scene=>{$('.btn').onclick=()=>go(scene)};
 
 function envelope(){
   s.innerHTML='<h1>открывай.</h1><button class="env" aria-label="Открыть конверт"><i></i><i class="front"></i><i class="flap"></i><span class="seal">М</span></button><p style="margin-top:28px">нажми на печать</p>';
-  $('.env').onclick=e=>{e.currentTarget.classList.add('open');setTimeout(()=>go(guess),2400)};
+  $('.env').onclick=e=>{e.currentTarget.classList.add('open');setTimeout(()=>go(hello),2400)};
 }
-function guess(){
-  s.innerHTML='<h1>Как думаешь, сколько сообщений мы друг другу написали?</h1>'+[15000,20000,25000].map(n=>`<button class="opt">${f(n)}</button>`).join('')+'<p class="row"></p>';
+function hello(){
+  s.innerHTML='<h1>Айике, с днём рождения!</h1><p>Сегодня все звёзды и сердечки летят только для тебя.</p><button class="btn">Дальше</button>';
+  for(let i=0;i<45;i++){const e=document.createElement('i');e.className='fly';e.textContent=i%2?'\u2665\uFE0E':'\u2605\uFE0E';
+    e.style.cssText=`left:${Math.random()*96}%;font-size:${10+Math.random()*22}px;opacity:${.35+Math.random()*.65};animation-duration:${5+Math.random()*6}s;animation-delay:${-Math.random()*11}s`;document.body.append(e)}
+  next(guess);
+}
+function quiz(title,answers,right,then){
+  s.innerHTML=`<h1>${title}</h1>`+answers.map(x=>`<button class="opt">${x}</button>`).join('')+'<p class="row"></p>';
   s.querySelectorAll('.opt').forEach((b,i)=>b.onclick=()=>{
     b.classList.add('press');
     s.querySelectorAll('.opt').forEach(x=>x.disabled=true);
-    const right=[15000,20000,25000].reduce((p,n)=>Math.abs(n-MESSAGES)<Math.abs(p-MESSAGES)?n:p);
-    $('.row').textContent=[15000,20000,25000][i]===right?'угадала':'Не угадала.';write($('.row'));
-    setTimeout(()=>go(stats),2500);
+    $('.row').textContent=right<0||i===right?'угадала':'Не угадала.';write($('.row'));
+    setTimeout(()=>go(then),2500);
   });
 }
+function guess(){
+  const n=[15000,20000,25000];
+  const right=n.indexOf(n.reduce((p,x)=>Math.abs(x-MESSAGES)<Math.abs(p-MESSAGES)?x:p));
+  quiz('Как думаешь, сколько сообщений мы друг другу написали?',n.map(f),right,sleep);
+}
+function sleep(){quiz('что будет если ты не наденешь шапку выходя на улицу:',['смерть','смерть','смерть'],-1,sweet)}
+function sweet(){quiz('из-за кого у меня реки в твоих корейцах',['из-за меня','из-за тебя','сам виноват'],-1,stats)}
 function stats(){
   const list=[[DAYS,'дней мы знакомы'],[MESSAGES,'сообщений'],[TIKTOKS,'тиктоков'],[FIRE,'дней нашему огоньку']];
   s.innerHTML=list.map(x=>`<div class="row"><div class="num">0</div>${x[1]}</div>`).join('')+'<button class="btn">Дальше</button>';
@@ -97,6 +115,7 @@ function stats(){
     });
     if(t-t0<6000)requestAnimationFrame(tick);
   })(t0);
+  lock(6000);
   next(cake);
 }
 const R=(a,b)=>a+Math.random()*(b-a), TAU=Math.PI*2;
@@ -150,6 +169,31 @@ function paint(g,tilt){
   }
   g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,0,W,H);
   document.body.style.background=`#060a05 url(${b.toDataURL('image/jpeg',.85)}) center/cover fixed`;
+})();
+(function table(){
+  const b=document.createElement('canvas'),W=b.width=innerWidth,H=b.height=Math.max(innerHeight,600),g=b.getContext('2d'),r=(a,c)=>a+Math.random()*(c-a);
+  const line=(x1,y1,x2,y2,c,w=1)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()};
+  const dot=(x,y,d,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,d,0,7);g.fill()};
+  for(let x=0;x<W;x+=70){
+    g.fillStyle=`hsl(22,48%,${r(17,25)}%)`;g.fillRect(x,0,70,H);
+    for(let i=0;i<45;i++){const px=x+r(0,70),y=r(-100,H);g.strokeStyle=`rgba(${Math.random()<.5?'20,8,2':'190,130,80'},${r(.08,.3)})`;g.lineWidth=r(.5,2);g.beginPath();g.moveTo(px,y);g.bezierCurveTo(px+r(-7,7),y+60,px+r(-7,7),y+120,px,y+r(100,220));g.stroke()}
+    line(x,0,x,H,'#140a04',3);
+  }
+  const m=18,w=W-m*2,h=H-m*2;
+  g.save();g.shadowColor='#000e';g.shadowBlur=22;g.shadowOffsetY=10;g.fillStyle='#0c0c0e';g.fillRect(m,m,w,h);g.restore();
+  for(let x=m;x<=W-m;x+=10){dot(x,m,6,'#0c0c0e');dot(x,H-m,6,'#0c0c0e');dot(x,m,1.6,'#555');dot(x,H-m,1.6,'#555')}
+  for(let y=m;y<=H-m;y+=10){dot(m,y,6,'#0c0c0e');dot(W-m,y,6,'#0c0c0e');dot(m,y,1.6,'#555');dot(W-m,y,1.6,'#555')}
+  for(let y=m;y<H-m;y+=3)line(m,y,W-m,y,'rgba(255,255,255,.035)');
+  for(let x=m;x<W-m;x+=3)line(x,m,x,H-m,'rgba(255,255,255,.028)');
+  for(let y=m+50,row=0;y<H-m-30;y+=58,row++)for(let x=m+40+(row%2)*32;x<W-m-25;x+=64){
+    g.fillStyle='rgba(255,255,255,.06)';
+    for(let k=0;k<8;k++){g.beginPath();g.ellipse(x+Math.cos(k*.785)*9,y+Math.sin(k*.785)*9,8,3,k*.785,0,7);g.fill()}
+    dot(x,y,3,'rgba(255,255,255,.12)');
+  }
+  [9,18].forEach((d,i)=>{g.setLineDash(i?[1,5]:[6,4]);g.strokeStyle='#5a5a60';g.lineWidth=1.4;g.strokeRect(m+d,m+d,w-d*2,h-d*2)});g.setLineDash([]);
+  const fold=(x0,y0,x1,y1)=>{const q=g.createLinearGradient(x0,y0,x1,y1);['#0000','#ffffff14','#0008','#0000'].forEach((c,i)=>q.addColorStop(i/3,c));g.fillStyle=q;g.fillRect(m,m,w,h)};
+  fold(W*.05,0,W*.45,H*.08);fold(W*.55,H*.1,W*.95,0);fold(0,H*.55,W*.1,H*.72);
+  document.body.style.setProperty('--cloth',`url(${b.toDataURL('image/jpeg',.88)})`);
 })();
 let stripes;
 function pattern(g){
@@ -228,102 +272,4 @@ function cake(){
         sh.addColorStop(0,'rgba(0,0,0,.35)');sh.addColorStop(.35,'rgba(255,255,255,.4)');sh.addColorStop(1,'rgba(0,0,0,.45)');
         g.fillStyle=sh;g.fillRect(x-11,top,22,foot-top);
       }
-      oval(top,11,ry,pattern(g));oval(top,6,ry*.55,'rgba(255,225,238,.8)');
-      flame(x,top-20*h,o.off);
-    };
-    out.filter(o=>o.y<0).sort((p,q)=>p.y-q.y).forEach(candle);
-    g.save();g.translate(350,Y(0,75));g.font='bold 150px Georgia,serif';g.textAlign='center';g.textBaseline='middle';
-    g.lineWidth=10;g.strokeStyle='#fff';g.strokeText('14',0,0);g.fillStyle=pattern(g);g.fillText('14',0,0);g.restore();
-    flame(315,Y(0,75)-75,off14); flame(390,Y(0,75)-75,off14);
-    out.filter(o=>o.y>=0).sort((p,q)=>p.y-q.y).forEach(candle);
-    requestAnimationFrame(draw);
-  }
-  cv.onclick=e=>{
-    const r=cv.getBoundingClientRect(), x=(e.clientX-r.left)*700/r.width, y=(e.clientY-r.top)*760/r.height, now=performance.now();
-    if(!start){
-      out.forEach(o=>{if(!o.off&&Math.hypot(x-350-o.x,y-400-o.y)<70)o.off=now});
-      if(out.every(o=>o.off))setTimeout(()=>{
-        start=performance.now();
-        setTimeout(()=>{if(!cv.isConnected)return;$('h1').textContent='А теперь дуй 14)';write($('h1'))},2600);
-      },1500);
-    }else if(tilt===1&&!off14&&Math.hypot(x-350,y-(400-75*Math.sin(1.02)-20))<170){
-      off14=now; setTimeout(()=>go(letter),3000);
-    }
-  };
-  requestAnimationFrame(draw);
-}
-function letter(){
-  const text=[
-    `Я уже делал тебе открытку, но ты её увидела раньше времени, так что эту я переделал с нуля.`,
-    `Мы знакомы ${DAYS} дней, а по-настоящему общаться начали только недавно. Иногда думаю, почему я не заговорил с тобой нормально раньше.`,
-    `Мне нравится болтать с тобой обо всякой ерунде, скидывать тиктоки и ждать, что ты ответишь. С тобой даже обычный день становится интереснее.`,
-    `Ты стала для меня очень близким человеком, и я тобой дорожу. Ты мне нравишься. Ты это уже знаешь, но сегодня хочу сказать спокойно и без шуток.`,
-    `Не знаю, взаимно это или нет. Если не хочешь, можешь чёткого ответа и не давать, он не особо и нужен.`,
-    `Не подстраивайся ни под кого: ты мне нравишься именно с твоими стикерами, «иди нахуй» и любимыми Stray Kids.`,
-    `Пусть в этом году у тебя будет побольше поводов смеяться и поменьше поводов плакать (даже в шутку).`,
-    `И ещё: спасибо, что с тобой можно быть собой, даже когда я несу полную чушь.`,
-    `Надеюсь, ты не кринжуешь с этого текста так, как кринжую я, пока его пишу.`,
-    `Мурас`];
-  s.innerHTML='<div class="paper letter"><h1>Айике, с днём рождения.</h1>'+text.map(t=>`<div class="para">${t}</div>`).join('')+'</div><button class="btn">Дальше</button>';
-  const seen=new IntersectionObserver(list=>{
-    let n=0;
-    list.forEach(e=>{if(!e.isIntersecting)return;seen.unobserve(e.target);setTimeout(()=>{e.target.style.visibility='visible';write(e.target)},n++*2500)});
-  },{threshold:.4});
-  s.querySelectorAll('.para').forEach(d=>seen.observe(d));
-  next(choco);
-}
-function choco(){
-  s.innerHTML='<div class="paper"><h1>покупаю шоколадку.</h1><p>молочную.</p></div><button class="btn">Дальше</button>';
-  next(sky);
-}
-
-function sky(){
-  const phrases=['ты мне очень нравишься','и','мы с тобой как звезды, которых притягивает взаимное притяжение'].map(x=>x.split(' '));
-  s.innerHTML='<p>нажимай на звёзды</p><div class="sky"></div><button class="btn" style="visibility:hidden">Дальше</button>';
-  const field=$('.sky'), W=field.clientWidth, H=field.clientHeight;
-  for(let i=0;i<150;i++){const d=document.createElement('i');d.className='dot';const z=R(1,3);d.style.cssText=`left:${R(0,100)}%;top:${R(0,100)}%;width:${z}px;height:${z}px;animation-delay:${R(0,4)}s`;field.append(d)}
-  const cells=[...Array(15).keys()].sort(()=>Math.random()-.5), stars=[];
-  const move=(el,x,y)=>{el.style.left=x+'px';el.style.top=y+'px'};
-  let left=phrases.flat().length;
-  phrases.forEach((words,side)=>words.forEach((word,i)=>{
-    const b=document.createElement('button'), c=cells[stars.length];
-    b.className='star';b.textContent='✦';
-    move(b,(c%3+.5)*W/3+R(-22,22),((c/3|0)+.5)*H/5+R(-14,14));
-    field.append(b);stars.push(b);
-    b.onclick=()=>{
-      if(b.classList.contains('word'))return;
-      b.classList.add('word');b.textContent=word;
-      move(b,W*[.25,.5,.75][side],side===1?H/2:(i+.5)*H/phrases[2].length);
-      if(!--left)setTimeout(join,3000);
-    };
-  }));
-  function join(){
-    if(!field.isConnected)return;
-    const ghost=document.createElement('div');ghost.className='ghost';
-    ghost.innerHTML=phrases.map(w=>'<div>'+w.map(x=>`<span>${x}</span>`).join('')+'</div>').join('');
-    field.append(ghost);
-    ghost.querySelectorAll('span').forEach((t,i)=>move(stars[i],t.offsetLeft+t.offsetWidth/2,t.offsetTop+t.offsetHeight/2));
-    ghost.remove();
-    setTimeout(()=>{if(field.isConnected)$('.btn').style.visibility='visible'},3200);
-  }
-  next(finale);
-}
-
-function finale(){
-  s.innerHTML='<div class="cake"><div class="candles"><span class="candle"><span class="flame"></span></span></div></div><h1 style="margin-top:48px">с днём рождения, Айике</h1>';
-  setTimeout(()=>$('.candle').classList.add('off'),5000);
-  setTimeout(()=>{
-    const night=document.createElement('div');night.id='night';document.body.append(night);
-    night.offsetWidth;night.style.opacity=1;
-    let n=60;const fade=setInterval(()=>{music.volume=Math.max(0,--n/60);if(!n){music.pause();clearInterval(fade)}},100);
-  },8000);
-}
-const ask=document.getElementById('ask');
-setTimeout(()=>ask.classList.add('on'),900);
-ask.onclick=e=>{const a=e.target.dataset.a;if(!a)return;if(a!=='1'){ask.classList.remove('on');return}
-  music.volume=1;
-  music.play().then(()=>ask.classList.remove('on')).catch(err=>{ask.querySelector('span').textContent='не играет: '+err.name});};
-envelope();s.querySelectorAll('h1,p').forEach(write);
-</script>
-</body>
-</html>
+  
